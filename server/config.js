@@ -15,12 +15,11 @@ if (process.env.DB_SSL === "true") {
 // A pool keeps several connections open and replaces any that drop,
 // which a single connection does not do on a live server.
 export const dbSettings = {
-    // DB_* come from .env; MYSQL* are set automatically by Railway
-    host: process.env.DB_HOST || process.env.MYSQLHOST || "localhost",
-    user: process.env.DB_USER || process.env.MYSQLUSER || "root",
-    password: process.env.DB_PASSWORD || process.env.MYSQLPASSWORD || "",
-    database: process.env.DB_NAME || process.env.MYSQLDATABASE || "tawfeer_shop",
-    port: Number(process.env.DB_PORT || process.env.MYSQLPORT) || 3306,
+    host: process.env.DB_HOST || "localhost",
+    user: process.env.DB_USER || "root",
+    password: process.env.DB_PASSWORD || "",
+    database: process.env.DB_NAME || "tawfeer_shop",
+    port: Number(process.env.DB_PORT) || 3306,
     ssl,
     connectionLimit: 5,
     decimalNumbers: true // return prices as numbers, not strings

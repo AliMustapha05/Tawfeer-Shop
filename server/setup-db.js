@@ -5,7 +5,7 @@ import mysql from "mysql2/promise";
 import { dbSettings } from "./config.js";
 
 // Creates the tables and the 24 products from database.sql, but only
-// when the database is still empty (e.g. the first deploy on Railway).
+// when the database is still empty (e.g. a new hosted database).
 // It never touches a database that already has a products table.
 export async function setupDatabaseIfEmpty() {
     let conn;
