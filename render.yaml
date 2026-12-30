@@ -1,0 +1,43 @@
+# Render Blueprint for Tawfeer-Shop
+# One free web service: the Node server shows the React site and the API.
+# The MySQL database is hosted on Aiven (free plan).
+# Values marked "sync: false" are asked for when you create the Blueprint.
+
+services:
+  - type: web
+    name: tawfeer-shop
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Smaller, faster React build (fits Render's free build memory)
+      - key: GENERATE_SOURCEMAP
+        value: "false"
+
+      # ---- Aiven MySQL (copy from the Aiven service's Overview page) ----
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: defaultdb
+      # Aiven requires an encrypted connection
+      - key: DB_SSL
+        value: "true"
+      # Paste the whole CA certificate from Aiven (-----BEGIN CERTIFICATE----- ...)
+      - key: DB_SSL_CA
+        sync: false
+
+      # ---- Shop ----
+      - key: SHOP_WHATSAPP_NUMBER
+        sync: false
