@@ -1,16 +1,38 @@
 
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import axios from "axios";
 
 import ProductCard from "../components/ProductCard";
 import SearchBar from "../components/SearchBar";
-import productsData from "../data/productsData";
 
 import "../styles/Products.css";
 
 function Products() {
   const [search, setSearch] = useState("");
   const [searchParams] = useSearchParams();
+
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Get all products from the backend
+  const getProducts = async () => {
+    try {
+      const res = await axios.get("http://localhost:5000/products");
+
+      setProducts(res.data);
+    } catch (err) {
+      console.log("Error fetching products:", err);
+      setError("Could not load products. Make sure the server is running.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    getProducts();
+  }, []);
 
   const categories = [
     "Fruits & Vegetables",
@@ -39,7 +61,7 @@ function Products() {
       .replace(/^-|-$/g, "");
   };
 
-  const filteredProducts = productsData.filter((product) => {
+  const filteredProducts = products.filter((product) => {
     const searchText = search.toLowerCase().trim();
 
     return product.name.toLowerCase().includes(searchText);
@@ -66,7 +88,7 @@ function Products() {
     }, 100);
 
     return () => clearTimeout(timer);
-  }, [searchParams]);
+  }, [searchParams, products]);
 
   return (
     <div className="products-page">
@@ -119,7 +141,28 @@ function Products() {
             ))}
           </nav>
 
-          {filteredProducts.length === 0 ? (
+          {loading ? (
+            <div className="products-empty">
+              <h3>Loading products...</h3>
+            </div>
+          ) : error ? (
+            <div className="products-empty">
+              <div>⚠️</div>
+              <h3>{error}</h3>
+
+              <button
+                type="button"
+                className="primary-btn"
+                onClick={() => {
+                  setError("");
+                  setLoading(true);
+                  getProducts();
+                }}
+              >
+                Try Again
+              </button>
+            </div>
+          ) : filteredProducts.length === 0 ? (
             <div className="products-empty">
               <div>🔎</div>
               <h3>No products found</h3>

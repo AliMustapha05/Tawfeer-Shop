@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
+import { useAuth } from "../context/AuthContext";
 
 import CartCard from "../components/CartCard";
 import ConfirmModal from "../components/ConfirmModal";
@@ -14,11 +15,13 @@ function MyList() {
   const {
     cartItems,
     clearCart,
+    placeOrder,
     totalPrice,
     totalItems
   } = useCart();
 
   const { showToast } = useToast();
+  const { user } = useAuth();
 
   const [modalType, setModalType] = useState(null);
 
@@ -40,12 +43,40 @@ function MyList() {
     setModalType("cancel");
   };
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     if (modalType === "buy") {
-      showToast(
-        "Demo order confirmed! No real order was placed.",
-        "success"
-      );
+      setModalType(null);
+
+      // Open the new tab right away (during the click), otherwise the
+      // browser's popup blocker stops it after waiting for the server
+      const whatsappTab = window.open("", "_blank");
+
+      try {
+        const order = await placeOrder();
+
+        if (whatsappTab) {
+          whatsappTab.location.href = order.whatsappUrl;
+        } else {
+          window.location.href = order.whatsappUrl;
+        }
+
+        showToast(
+          `Order #${order.orderId} placed! Press Send in WhatsApp to send it to the shop.`,
+          "success"
+        );
+      } catch (err) {
+        if (whatsappTab) {
+          whatsappTab.close();
+        }
+
+        showToast(
+          err.response?.data?.message ||
+            "Could not connect to the server.",
+          "error"
+        );
+      }
+
+      return;
     }
 
     if (modalType === "cancel") {
@@ -85,7 +116,33 @@ function MyList() {
       <section className="mylist-main">
         <div className="container">
 
-          {cartItems.length === 0 ? (
+          {!user ? (
+            <div className="mylist-empty">
+              <div className="mylist-empty-icon">
+                🔒
+              </div>
+
+              <h2>Log In to See Your List</h2>
+
+              <p>
+                You need an account to add products and
+                manage your shopping list.
+              </p>
+
+              <Link
+                to="/login"
+                className="primary-btn"
+              >
+                Log In →
+              </Link>
+
+              <p></p>
+              
+              <p>
+                New here? <Link to="/signup">Create an account</Link>
+              </p>
+            </div>
+          ) : cartItems.length === 0 ? (
             <div className="mylist-empty">
               <div className="mylist-empty-icon">
                 🛒
@@ -233,7 +290,7 @@ function MyList() {
         }
         message={
           modalType === "buy"
-            ? `Do you want to confirm this demo order for $${totalPrice.toFixed(2)}? No real order or payment will be processed.`
+            ? `Confirm your order for $${totalPrice.toFixed(2)}? WhatsApp will open with your order ready to send to Tawfeer-Shop.`
             : "Are you sure you want to cancel your shopping list? All products will be removed."
         }
         confirmText="OK"

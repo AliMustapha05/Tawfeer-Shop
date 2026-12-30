@@ -2,10 +2,14 @@
 import React, { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import "../styles/Header.css";
 
 function Header() {
   const { totalItems } = useCart();
+  const { user, logout } = useAuth();
+  const { showToast } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
 
@@ -51,6 +55,26 @@ function Header() {
           </NavLink>
 
           <div className="header-auth">
+            {user ? (
+              <>
+                <span className="header-user">
+                  Hi, {user.name.split(" ")[0]}
+                </span>
+
+                <button
+                  type="button"
+                  className="header-signup header-logout"
+                  onClick={() => {
+                    logout();
+                    closeMenu();
+                    showToast("You have been logged out.", "info");
+                  }}
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
             <Link
               to="/login"
               className={`header-login ${
@@ -68,6 +92,8 @@ function Header() {
             >
               Sign Up
             </Link>
+              </>
+            )}
           </div>
         </nav>
       </div>

@@ -1,5 +1,6 @@
 
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
 import "../styles/ProductCard.css";
@@ -7,9 +8,18 @@ import "../styles/ProductCard.css";
 function ProductCard({ product }) {
   const { addToCart } = useCart();
   const { showToast } = useToast();
+  const navigate = useNavigate();
 
   const handleAddToCart = () => {
-    addToCart(product);
+    const added = addToCart(product);
+
+    // Not logged in: send the customer to the login page
+    if (!added) {
+      showToast("Please log in to add products to your list.", "error");
+      navigate("/login");
+      return;
+    }
+
     showToast(`${product.name} added to your list!`, "success");
   };
 

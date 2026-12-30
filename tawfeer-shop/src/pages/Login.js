@@ -1,17 +1,23 @@
 
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import axios from "axios";
 import { useToast } from "../context/ToastContext";
+import { useAuth } from "../context/AuthContext";
 import "../styles/Login.css";
 
 function Login() {
   const { showToast } = useToast();
+  const { login } = useAuth();
+  const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
 
     if (!email.trim() || !password.trim()) {
@@ -19,10 +25,28 @@ function Login() {
       return;
     }
 
-    showToast(
-      "Login will be available when the backend is connected.",
-      "info"
-    );
+    setLoading(true);
+
+    try {
+      const res = await axios.post("http://localhost:5000/login", {
+        email,
+        password
+      });
+
+      login(res.data.user, remember);
+
+      showToast(`Welcome back, ${res.data.user.name}!`, "success");
+
+      navigate("/products");
+    } catch (err) {
+      showToast(
+        err.response?.data?.message ||
+          "Could not connect to the server.",
+        "error"
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -130,7 +154,11 @@ function Login() {
 
               <div className="login-form-options">
                 <label className="login-remember">
-                  <input type="checkbox" />
+                  <input
+                    type="checkbox"
+                    checked={remember}
+                    onChange={(e) => setRemember(e.target.checked)}
+                  />
                   Remember me
                 </label>
 
@@ -142,8 +170,9 @@ function Login() {
               <button
                 type="submit"
                 className="login-submit-btn"
+                disabled={loading}
               >
-                Login →
+                {loading ? "Logging in..." : "Login →"}
               </button>
 
             </form>
@@ -160,8 +189,7 @@ function Login() {
             </Link>
 
             <p className="login-demo-note">
-              Authentication is not available yet.
-              You can explore products and use My List
+              You can also explore products and use My List
               without logging in.
             </p>
 

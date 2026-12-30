@@ -1,11 +1,17 @@
 
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import axios from "axios";
 import { useToast } from "../context/ToastContext";
+import { useAuth } from "../context/AuthContext";
 import "../styles/SignUp.css";
 
 function SignUp() {
   const { showToast } = useToast();
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
+  const [loading, setLoading] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -28,7 +34,7 @@ function SignUp() {
     });
   };
 
-  const handleSignUp = (e) => {
+  const handleSignUp = async (e) => {
     e.preventDefault();
 
     const {
@@ -72,10 +78,32 @@ function SignUp() {
       return;
     }
 
-    showToast(
-      "Registration will be available when the backend is connected.",
-      "info"
-    );
+    setLoading(true);
+
+    try {
+      const res = await axios.post("http://localhost:5000/signup", {
+        name,
+        email,
+        phone,
+        address,
+        password
+      });
+
+      // Log the new user in straight away
+      login(res.data.user);
+
+      showToast(res.data.message, "success");
+
+      navigate("/products");
+    } catch (err) {
+      showToast(
+        err.response?.data?.message ||
+          "Could not connect to the server.",
+        "error"
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -283,8 +311,9 @@ function SignUp() {
               <button
                 type="submit"
                 className="signup-submit-btn"
+                disabled={loading}
               >
-                Create Account →
+                {loading ? "Creating Account..." : "Create Account →"}
               </button>
 
             </form>
@@ -301,8 +330,7 @@ function SignUp() {
             </Link>
 
             <p className="signup-demo-note">
-              Registration is not available yet.
-              You can browse products and use My List
+              You can also browse products and use My List
               without creating an account.
             </p>
 

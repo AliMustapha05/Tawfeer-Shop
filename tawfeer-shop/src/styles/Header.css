@@ -165,3 +165,23 @@
     height: 40px;
   }
 }
+
+.header-user {
+  color: var(--text);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 10px 6px;
+}
+
+.header-logout {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+@media (max-width: 900px) {
+  .header-user {
+    text-align: center;
+    flex: 1;
+  }
+}
