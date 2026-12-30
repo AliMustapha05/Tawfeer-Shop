@@ -15,7 +15,7 @@ services:
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
-        value: "22"
+        value: "24"
       # Smaller, faster React build (fits Render's free build memory)
       - key: GENERATE_SOURCEMAP
         value: "false"
