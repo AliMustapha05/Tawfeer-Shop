@@ -1,0 +1,13 @@
+{
+  "name": "tawfeer-market",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tawfeer-Shop: React site (tawfeer-shop/) and Express + MySQL API (server/)",
+  "scripts": {
+    "build": "npm ci --prefix tawfeer-shop && npm run build --prefix tawfeer-shop && npm ci --prefix server",
+    "start": "node server/server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

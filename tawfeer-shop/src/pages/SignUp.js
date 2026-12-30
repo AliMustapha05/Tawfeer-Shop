@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { API_BASE } from "../api";
 import { useToast } from "../context/ToastContext";
 import { useAuth } from "../context/AuthContext";
 import "../styles/SignUp.css";
@@ -81,7 +82,7 @@ function SignUp() {
     setLoading(true);
 
     try {
-      const res = await axios.post("http://localhost:5000/signup", {
+      const res = await axios.post(`${API_BASE}/signup`, {
         name,
         email,
         phone,

@@ -8,10 +8,11 @@ import axios from "axios";
 
 import { useAuth } from "./AuthContext";
 import { useToast } from "./ToastContext";
+import { API_BASE } from "../api";
 
 const CartContext = createContext();
 
-const API_URL = "http://localhost:5000/cart";
+const API_URL = `${API_BASE}/cart`;
 
 export function useCart() {
   return useContext(CartContext);
@@ -173,7 +174,7 @@ export function CartProvider({ children }) {
   // Errors are passed on so the page can show them.
   const placeOrder = async () => {
     const res = await axios.post(
-      `http://localhost:5000/orders/${user.id}`
+      `${API_BASE}/orders/${user.id}`
     );
 
     // The server already emptied the list in the database

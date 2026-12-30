@@ -1,21 +1,29 @@
 import express from "express";
 import cors from "cors";
 import bcrypt from "bcryptjs";
+import path from "path";
+import { fileURLToPath } from "url";
 import db, { SHOP_WHATSAPP_NUMBER } from "./config.js";
+import { setupDatabaseIfEmpty } from "./setup-db.js";
 
 const app = express();
 
 // Middleware
-app.use(cors());
+// Only the website itself may call this API once deployed.
+// CLIENT_URL is set on the hosting site; on your computer any
+// address is allowed.
+app.use(cors({
+    origin: process.env.CLIENT_URL || "*"
+}));
 app.use(express.json());
 
 // Test API
-app.get("/", (req, res) => {
+app.get("/api", (req, res) => {
     res.send("Tawfeer-Shop API is running!");
 });
 
 // GET API: Get all products
-app.get("/products", (req, res) => {
+app.get("/api/products", (req, res) => {
 
     const q = `
         SELECT id, name, category, price, image, description
@@ -37,7 +45,7 @@ app.get("/products", (req, res) => {
 });
 
 // GET API: Get one product by ID
-app.get("/products/:id", (req, res) => {
+app.get("/api/products/:id", (req, res) => {
 
     const productId = req.params.id;
 
@@ -68,7 +76,7 @@ app.get("/products/:id", (req, res) => {
 });
 
 // POST API: Add a new product
-app.post("/products", (req, res) => {
+app.post("/api/products", (req, res) => {
 
     const {
         name,
@@ -117,7 +125,7 @@ app.post("/products", (req, res) => {
 });
 
 // PUT API: Update product information
-app.put("/products/:id", (req, res) => {
+app.put("/api/products/:id", (req, res) => {
 
     const productId = req.params.id;
 
@@ -167,7 +175,7 @@ app.put("/products/:id", (req, res) => {
 });
 
 // DELETE API: Delete a product by ID
-app.delete("/products/:id", (req, res) => {
+app.delete("/api/products/:id", (req, res) => {
 
     const productId = req.params.id;
 
@@ -200,7 +208,7 @@ app.delete("/products/:id", (req, res) => {
 });
 
 // POST API: Sign up (create a new user)
-app.post("/signup", async (req, res) => {
+app.post("/api/signup", async (req, res) => {
 
     const {
         name,
@@ -287,7 +295,7 @@ app.post("/signup", async (req, res) => {
 });
 
 // POST API: Login
-app.post("/login", (req, res) => {
+app.post("/api/login", (req, res) => {
 
     const { email, password } = req.body;
 
@@ -344,7 +352,7 @@ app.post("/login", (req, res) => {
 // ---------------- My List (cart) ----------------
 
 // GET API: Get a user's list (with product details)
-app.get("/cart/:userId", (req, res) => {
+app.get("/api/cart/:userId", (req, res) => {
 
     const userId = req.params.userId;
 
@@ -373,7 +381,7 @@ app.get("/cart/:userId", (req, res) => {
 
 // POST API: Add a product to a user's list
 // If it is already there, its quantity goes up instead
-app.post("/cart/:userId", (req, res) => {
+app.post("/api/cart/:userId", (req, res) => {
 
     const userId = req.params.userId;
 
@@ -416,7 +424,7 @@ app.post("/cart/:userId", (req, res) => {
 });
 
 // PUT API: Change the quantity of a product in a user's list
-app.put("/cart/:userId/:productId", (req, res) => {
+app.put("/api/cart/:userId/:productId", (req, res) => {
 
     const { userId, productId } = req.params;
 
@@ -457,7 +465,7 @@ app.put("/cart/:userId/:productId", (req, res) => {
 });
 
 // DELETE API: Remove one product from a user's list
-app.delete("/cart/:userId/:productId", (req, res) => {
+app.delete("/api/cart/:userId/:productId", (req, res) => {
 
     const { userId, productId } = req.params;
 
@@ -489,7 +497,7 @@ app.delete("/cart/:userId/:productId", (req, res) => {
 });
 
 // DELETE API: Clear a user's whole list
-app.delete("/cart/:userId", (req, res) => {
+app.delete("/api/cart/:userId", (req, res) => {
 
     const userId = req.params.userId;
 
@@ -519,7 +527,7 @@ app.delete("/cart/:userId", (req, res) => {
 // POST API: Place an order from the user's list
 // Saves the order, clears the list, and returns a WhatsApp link
 // with the full order written to the shop's number.
-app.post("/orders/:userId", async (req, res) => {
+app.post("/api/orders/:userId", async (req, res) => {
 
     const userId = req.params.userId;
 
@@ -571,12 +579,15 @@ app.post("/orders/:userId", async (req, res) => {
         );
 
         // Transaction: either everything is saved, or nothing is
-        await dbp.beginTransaction();
+        // (all steps must use the same connection from the pool)
+        const conn = await dbp.getConnection();
 
         let orderId;
 
         try {
-            const [orderResult] = await dbp.query(
+            await conn.beginTransaction();
+
+            const [orderResult] = await conn.query(
                 "INSERT INTO orders (user_id, total) VALUES (?, ?)",
                 [userId, total.toFixed(2)]
             );
@@ -591,7 +602,7 @@ app.post("/orders/:userId", async (req, res) => {
                 item.quantity
             ]);
 
-            await dbp.query(
+            await conn.query(
                 `
                 INSERT INTO order_items
                 (order_id, product_id, product_name, price, quantity)
@@ -600,15 +611,17 @@ app.post("/orders/:userId", async (req, res) => {
                 [orderItems]
             );
 
-            await dbp.query(
+            await conn.query(
                 "DELETE FROM cart_items WHERE user_id = ?",
                 [userId]
             );
 
-            await dbp.commit();
+            await conn.commit();
         } catch (err) {
-            await dbp.rollback();
+            await conn.rollback();
             throw err;
+        } finally {
+            conn.release();
         }
 
         // Build the WhatsApp message
@@ -649,6 +662,34 @@ app.post("/orders/:userId", async (req, res) => {
 });
 
 // Start server
-app.listen(5000, () => {
-    console.log("Server running on port 5000");
+// ---------------- Website ----------------
+
+// When deployed, this server also shows the React site
+// (the built files in tawfeer-shop/build).
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const buildFolder = path.join(__dirname, "..", "tawfeer-shop", "build");
+
+app.use(express.static(buildFolder));
+
+// Any other page (e.g. /products, /my-list) gets the React app,
+// and React Router shows the right page
+app.get("/{*page}", (req, res, next) => {
+    if (req.path.startsWith("/api")) {
+        return next();
+    }
+
+    res.sendFile(path.join(buildFolder, "index.html"), (err) => {
+        if (err) {
+            res.status(404).send("Website not built. Run npm run build in tawfeer-shop.");
+        }
+    });
+});
+
+// Hosting sites choose the port and pass it in PORT
+const PORT = process.env.PORT || 5000;
+
+await setupDatabaseIfEmpty();
+
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
 });

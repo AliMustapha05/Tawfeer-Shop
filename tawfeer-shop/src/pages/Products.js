@@ -2,11 +2,24 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import axios from "axios";
+import { API_BASE } from "../api";
 
 import ProductCard from "../components/ProductCard";
 import SearchBar from "../components/SearchBar";
 
 import "../styles/Products.css";
+
+// Fixed list of categories (outside the component, so it isn't
+// re-created on every render)
+const categories = [
+  "Fruits & Vegetables",
+  "Dairy",
+  "Bakery",
+  "Beverages",
+  "Pantry",
+  "Meat & Poultry",
+  "Snacks"
+];
 
 function Products() {
   const [search, setSearch] = useState("");
@@ -19,7 +32,7 @@ function Products() {
   // Get all products from the backend
   const getProducts = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/products");
+      const res = await axios.get(`${API_BASE}/products`);
 
       setProducts(res.data);
     } catch (err) {
@@ -33,16 +46,6 @@ function Products() {
   useEffect(() => {
     getProducts();
   }, []);
-
-  const categories = [
-    "Fruits & Vegetables",
-    "Dairy",
-    "Bakery",
-    "Beverages",
-    "Pantry",
-    "Meat & Poultry",
-    "Snacks"
-  ];
 
   const categoryIcons = {
     "Fruits & Vegetables": "🥬",
