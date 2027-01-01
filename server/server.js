@@ -10,10 +10,16 @@ const app = express();
 
 // Middleware
 // Only the website itself may call this API once deployed.
-// CLIENT_URL is set on the hosting site; on your computer any
-// address is allowed.
+// CLIENT_URL is set on the hosting site (e.g. the Vercel address).
+// Several addresses can be separated by commas. On your computer,
+// without CLIENT_URL, any address is allowed.
+const allowedOrigins = (process.env.CLIENT_URL || "")
+    .split(",")
+    .map((url) => url.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+
 app.use(cors({
-    origin: process.env.CLIENT_URL || "*"
+    origin: allowedOrigins.length > 0 ? allowedOrigins : "*"
 }));
 app.use(express.json());
 
